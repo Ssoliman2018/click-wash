@@ -11,6 +11,8 @@ const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? '';
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? '';
 /** Supabase Storage bucket for subscription payment receipts (private bucket + signed URLs typical). */
 const supabaseReceiptBucket = process.env.EXPO_PUBLIC_SUPABASE_RECEIPT_BUCKET?.trim() ?? '';
+/** Supabase Storage bucket for vehicle photos (public bucket + getPublicUrl in app). */
+const supabaseVehicleBucket = process.env.EXPO_PUBLIC_SUPABASE_VEHICLE_BUCKET?.trim() ?? '';
 
 /** When true, login skips SMS OTP and uses `signInDummy` (anonymous or optional test email/password). */
 const useDummyAuth = envFlag(process.env.EXPO_PUBLIC_USE_DUMMY_AUTH);
@@ -23,6 +25,7 @@ export const env = {
   EXPO_PUBLIC_SUPABASE_URL: supabaseUrl,
   EXPO_PUBLIC_SUPABASE_ANON_KEY: supabaseAnonKey,
   EXPO_PUBLIC_SUPABASE_RECEIPT_BUCKET: supabaseReceiptBucket,
+  EXPO_PUBLIC_SUPABASE_VEHICLE_BUCKET: supabaseVehicleBucket,
   useDummyAuth,
   dummyAuthEmail,
   dummyAuthPassword,

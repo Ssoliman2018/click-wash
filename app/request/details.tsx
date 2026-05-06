@@ -7,9 +7,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { HomeSurfaceCard } from '../../src/components/home';
 import { RequestStatusBadge, RequestStatusTimeline } from '../../src/components/requests';
 import { EXTRA_SERVICE_OPTIONS } from '../../src/data/extraServices.catalog';
-import { useWashRequests } from '../../src/hooks/useWashRequests';
-import { useRequestsStore } from '../../src/store/requests.store';
+import { useRequest, useRequests } from '../../src/hooks/useRequests';
+import { useVehicles } from '../../src/hooks/useVehicles';
+import { useAuthStore } from '../../src/store/auth.store';
 import type { WashRequestRecord } from '../../src/types/washRequest';
+import { serviceRequestToWashRecord } from '../../src/utils/washRequestMap';
 import { colors, radius, spacing, typography } from '../../src/theme';
 
 function useRequestId(): string | undefined {
@@ -21,8 +23,10 @@ function useRequestId(): string | undefined {
 
 export default function RequestDetailsScreen() {
   const requestId = useRequestId();
-  const requests = useRequestsStore((s) => s.requests);
-  const { cancelRequest } = useWashRequests();
+  const userId = useAuthStore((s) => s.user?.id);
+  const { data: raw, isLoading: requestLoading } = useRequest(requestId);
+  const { vehicles, isLoading: vehiclesLoading } = useVehicles(userId);
+  const { updateRequestStatus } = useRequests(userId);
 
   useEffect(() => {
     if (!requestId) {
@@ -30,12 +34,23 @@ export default function RequestDetailsScreen() {
     }
   }, [requestId]);
 
-  const request = useMemo(
-    () => (requestId ? requests.find((r) => r.id === requestId) : undefined),
-    [requests, requestId],
+  const vehiclesById = useMemo(
+    () => new Map(vehicles.map((v) => [v.id, v] as const)),
+    [vehicles],
   );
 
+  const request = useMemo(
+    () => (raw ? serviceRequestToWashRecord(raw, vehiclesById) : undefined),
+    [raw, vehiclesById],
+  );
+
+  const loading = (requestLoading || vehiclesLoading) && !request;
+
   if (!requestId) {
+    return null;
+  }
+
+  if (loading) {
     return null;
   }
 
@@ -64,10 +79,17 @@ export default function RequestDetailsScreen() {
         text: 'Cancel request',
         style: 'destructive',
         onPress: () => {
-          const result = cancelRequest(request.id);
-          if (!result.ok) {
-            Alert.alert('Error', result.error.message);
-          }
+          void (async () => {
+            try {
+              await updateRequestStatus.mutateAsync({
+                id: request.id,
+                status: 'cancelled',
+              });
+            } catch (e) {
+              const msg = e instanceof Error ? e.message : 'Something went wrong.';
+              Alert.alert('Error', msg);
+            }
+          })();
         },
       },
     ]);

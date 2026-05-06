@@ -26,6 +26,8 @@ export default function AuthLayout() {
       }}
     >
       <Stack.Screen name="login" options={{ title: 'Sign in' }} />
+      <Stack.Screen name="login-email" options={{ title: 'Sign in' }} />
+      <Stack.Screen name="create-account" options={{ title: 'Create Account' }} />
       <Stack.Screen name="otp" options={{ title: 'Verification' }} />
     </Stack>
   );

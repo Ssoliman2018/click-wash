@@ -27,21 +27,6 @@ function colorMatchesPreset(value: string, presetId: string): boolean {
 export function VehicleFormFields({ control, errors, disabled }: Props) {
   return (
     <View style={styles.card}>
-      <Controller
-        control={control}
-        name="year"
-        render={({ field }) => (
-          <TextInput
-            {...field}
-            value={field.value}
-            style={styles.yearHidden}
-            editable={false}
-            pointerEvents="none"
-            accessibilityElementsHidden
-          />
-        )}
-      />
-
       <Text style={[styles.label, styles.labelFirst]}>Car Brand</Text>
       <Controller
         control={control}
@@ -83,6 +68,30 @@ export function VehicleFormFields({ control, errors, disabled }: Props) {
         )}
       />
       {errors.model ? <Text style={styles.fieldError}>{errors.model.message}</Text> : null}
+
+      <Text style={styles.label}>Model year</Text>
+      <Text style={styles.fieldHint}>Optional. Four digits, e.g. 2019.</Text>
+      <Controller
+        control={control}
+        name="year"
+        render={({ field: { onChange, onBlur, value } }) => (
+          <View style={[styles.inputShell, errors.year && styles.inputShellError]}>
+            <Ionicons name="calendar-outline" size={20} color={colors.textPlaceholder} />
+            <TextInput
+              style={styles.inputFlex}
+              placeholder="2019"
+              placeholderTextColor={colors.textPlaceholder}
+              keyboardType="number-pad"
+              maxLength={4}
+              onBlur={onBlur}
+              onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, 4))}
+              value={value}
+              editable={!disabled}
+            />
+          </View>
+        )}
+      />
+      {errors.year ? <Text style={styles.fieldError}>{errors.year.message}</Text> : null}
 
       <Text style={styles.label}>Vehicle Color</Text>
       <Controller
@@ -170,11 +179,12 @@ const styles = StyleSheet.create({
   labelFirst: {
     marginTop: 0,
   },
-  yearHidden: {
-    position: 'absolute',
-    width: 1,
-    height: 1,
-    opacity: 0,
+  fieldHint: {
+    ...typography.cardBody,
+    fontSize: 13,
+    color: colors.textMuted,
+    marginTop: -spacing.xs,
+    marginBottom: spacing.sm,
   },
   inputShell: {
     flexDirection: 'row',

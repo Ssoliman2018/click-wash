@@ -191,15 +191,24 @@ export default function LoginScreen() {
           <View style={styles.footer}>
             <Text style={styles.footerMuted}>Don’t have an account? </Text>
             <Pressable
-              onPress={() =>
-                Alert.alert('Create account', 'Sign-up flow will be available in a future update.')
-              }
+              onPress={() => router.push('/create-account')}
               accessibilityRole="link"
               accessibilityLabel="Create account"
             >
               <Text style={styles.footerLink}>Create Account</Text>
             </Pressable>
           </View>
+
+          {useDummyAuth ? null : (
+            <Pressable
+              style={styles.emailLinkWrap}
+              onPress={() => router.push('/login-email')}
+              accessibilityRole="link"
+              accessibilityLabel="Sign in with email"
+            >
+              <Text style={styles.emailLink}>Sign in with email instead</Text>
+            </Pressable>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -356,6 +365,15 @@ const styles = StyleSheet.create({
   footerLink: {
     ...typography.cardBody,
     fontWeight: '700',
+    color: colors.primary,
+  },
+  emailLinkWrap: {
+    alignItems: 'center',
+    marginTop: spacing.md,
+  },
+  emailLink: {
+    ...typography.cardBody,
+    fontWeight: '600',
     color: colors.primary,
   },
 });

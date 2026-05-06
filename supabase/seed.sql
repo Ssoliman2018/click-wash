@@ -1,0 +1,11 @@
+-- Runs after migrations on `supabase db reset` (local). Safe to leave empty for cloud-only workflows.
+
+-- Example plan row (500 EGP = 50000 piastres if you store cents-like units; adjust to match your billing model):
+-- insert into public.subscription_plans (name, description, price_cents, currency, wash_frequency_label)
+-- values (
+--   'Monthly Wash Plan',
+--   'Premium exterior & interior care',
+--   50000,
+--   'EGP',
+--   '3 washes/week'
+-- );

@@ -18,7 +18,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { VehicleFormFields } from '../../src/components/vehicles';
 import { useGarageVehicles } from '../../src/hooks/useGarageVehicles';
-import { useGarageStore } from '../../src/store/garage.store';
 import { colors, radius, spacing, typography } from '../../src/theme';
 import { vehicleFormSchema } from '../../src/validations/vehicle';
 import type { VehicleFormInput, VehicleFormValues } from '../../src/validations/vehicle';
@@ -40,8 +39,7 @@ function normalizeColorForForm(color: string | null | undefined): string {
 
 export default function VehicleEditScreen() {
   const vehicleId = useVehicleId();
-  const vehicles = useGarageStore((s) => s.vehicles);
-  const { updateVehicle, deleteVehicle } = useGarageVehicles();
+  const { vehicles, updateVehicle, deleteVehicle, isLoading } = useGarageVehicles();
 
   const {
     control,
@@ -64,6 +62,7 @@ export default function VehicleEditScreen() {
       router.replace('/(tabs)/vehicles');
       return;
     }
+    if (isLoading) return;
     const v = vehicles.find((x) => x.id === vehicleId);
     if (!v) {
       router.replace('/(tabs)/vehicles');
@@ -76,11 +75,11 @@ export default function VehicleEditScreen() {
       color: normalizeColorForForm(v.color),
       plate_number: v.plate_number ?? '',
     });
-  }, [vehicleId, vehicles, reset]);
+  }, [vehicleId, vehicles, isLoading, reset]);
 
-  const onSubmit = handleSubmit((values) => {
+  const onSubmit = handleSubmit(async (values) => {
     if (!vehicleId) return;
-    const result = updateVehicle(vehicleId, values);
+    const result = await updateVehicle(vehicleId, values);
     if (result.ok) {
       router.back();
     }
@@ -94,10 +93,12 @@ export default function VehicleEditScreen() {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
-          const result = deleteVehicle(vehicleId);
-          if (result.ok) {
-            router.replace('/(tabs)/vehicles');
-          }
+          void (async () => {
+            const result = await deleteVehicle(vehicleId);
+            if (result.ok) {
+              router.replace('/(tabs)/vehicles');
+            }
+          })();
         },
       },
     ]);

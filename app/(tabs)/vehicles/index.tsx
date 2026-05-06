@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Platform,
   Pressable,
@@ -37,7 +38,7 @@ function matchesSearch(vehicle: Vehicle, q: string): boolean {
 
 export default function VehiclesScreen() {
   const insets = useSafeAreaInsets();
-  const { vehicles, isEmpty } = useGarageVehicles();
+  const { vehicles, isEmpty, isLoading } = useGarageVehicles();
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(
@@ -49,21 +50,22 @@ export default function VehiclesScreen() {
     router.push('/vehicles/add');
   };
 
-  const listEmpty =
-    isEmpty ? (
-      <TabListEmptyCard
-        icon="car-outline"
-        title="No vehicles yet"
-        body="Add your first car, plate, and color so booking a wash takes seconds."
-        ctaLabel="Add vehicle"
-        onCtaPress={goAdd}
-      />
-    ) : (
-      <View style={styles.noMatches}>
-        <Text style={styles.noMatchesTitle}>No matches</Text>
-        <Text style={styles.noMatchesBody}>Try a different search term.</Text>
-      </View>
-    );
+  const listEmpty = isLoading ? (
+    <ActivityIndicator style={styles.loader} color={colors.primary} />
+  ) : isEmpty ? (
+    <TabListEmptyCard
+      icon="car-outline"
+      title="No vehicles yet"
+      body="Add your first car, plate, and color so booking a wash takes seconds."
+      ctaLabel="Add vehicle"
+      onCtaPress={goAdd}
+    />
+  ) : (
+    <View style={styles.noMatches}>
+      <Text style={styles.noMatchesTitle}>No matches</Text>
+      <Text style={styles.noMatchesBody}>Try a different search term.</Text>
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
@@ -93,7 +95,9 @@ export default function VehiclesScreen() {
           styles.listContent,
           (isEmpty || filtered.length === 0) && styles.listContentEmpty,
         ]}
-        ListEmptyComponent={isEmpty || filtered.length === 0 ? listEmpty : null}
+        ListEmptyComponent={
+          isLoading || isEmpty || filtered.length === 0 ? listEmpty : null
+        }
         keyboardShouldPersistTaps="handled"
       />
 
@@ -182,5 +186,8 @@ const styles = StyleSheet.create({
   },
   fabPressed: {
     opacity: 0.92,
+  },
+  loader: {
+    marginTop: spacing.xl,
   },
 });

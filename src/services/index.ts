@@ -5,14 +5,28 @@
 export {
   getCurrentSession,
   sendOtp,
+  signInWithEmailPassword,
   signOut,
+  signUpWithEmail,
   verifyOtp,
 } from './auth.service';
+export {
+  getProfile,
+  saveProfileDisplayName,
+  upsertOnboardingProfile,
+} from './profiles.service';
+export type {
+  ProfileResult,
+  ProfilesServiceError,
+  SaveProfileNameResult,
+  UpsertOnboardingResult,
+} from './profiles.service';
 export type {
   AuthServiceError,
   GetCurrentSessionResult,
   SendOtpResult,
   SignOutResult,
+  SignUpResult,
   VerifyOtpResult,
 } from './auth.service';
 
@@ -33,16 +47,26 @@ export type {
 
 export {
   createSubscription,
+  createSubscriptionPayment,
   getCurrentSubscription,
+  getFirstActivePlan,
   getSubscriptionPayments,
   uploadPaymentReceipt,
 } from './subscriptions.service';
+export {
+  ensurePendingWalletCheckout,
+  paymentHasReceiptUpload,
+  submitSubscriptionReceiptUpload,
+} from './subscription-receipt.service';
 export type {
+  CreateSubscriptionPaymentResult,
   CreateSubscriptionPayload,
   CreateSubscriptionResult,
   GetCurrentSubscriptionResult,
+  GetFirstActivePlanResult,
   ListSubscriptionPaymentsResult,
   SubscriptionsServiceError,
+  SubscriptionPlanRow,
   UploadPaymentReceiptInput,
   UploadPaymentReceiptResult,
 } from './subscriptions.service';
@@ -69,6 +93,15 @@ export {
   getVehicles,
   updateVehicle,
 } from './vehicles.service';
+export {
+  isVehiclePhotoStorageConfigured,
+  uploadVehicleSideImage,
+} from './vehicle-photo.service';
+export type {
+  VehicleImageUploadFile,
+  VehicleImageUploadResult,
+  VehiclePhotoError,
+} from './vehicle-photo.service';
 export type {
   CreateVehiclePayload,
   CreateVehicleResult,

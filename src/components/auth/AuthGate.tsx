@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 
 import { useAuthStore } from '../../store/auth.store';
 
-const PUBLIC_AUTH_PATHS = new Set(['/login', '/otp']);
+const PUBLIC_AUTH_PATHS = new Set(['/login', '/login-email', '/create-account', '/otp']);
 
 function isPublicAuthPath(pathname: string): boolean {
   return PUBLIC_AUTH_PATHS.has(pathname);

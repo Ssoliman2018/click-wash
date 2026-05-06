@@ -1,6 +1,31 @@
 import { z } from 'zod';
 
-import type { Vehicle } from '../types';
+import type { Vehicle, VehicleSide } from '../types';
+
+/** Fixed order for UI and “first image” fallback on list rows. */
+export const VEHICLE_SIDES: readonly VehicleSide[] = ['front', 'rear', 'left', 'right'] as const;
+
+export const VEHICLE_SIDE_LABELS: Record<VehicleSide, string> = {
+  front: 'Front',
+  rear: 'Rear',
+  left: 'Left side',
+  right: 'Right side',
+};
+
+/** Prefer `thumbnail_url`, else first populated side URL. */
+export function vehicleDisplayImageUrl(
+  v: Pick<Vehicle, 'thumbnail_url' | 'side_photo_urls'>,
+): string | null {
+  const thumb = v.thumbnail_url?.trim();
+  if (thumb) return thumb;
+  const sides = v.side_photo_urls;
+  if (!sides || typeof sides !== 'object') return null;
+  for (const key of VEHICLE_SIDES) {
+    const u = sides[key];
+    if (typeof u === 'string' && u.trim().length > 0) return u.trim();
+  }
+  return null;
+}
 
 /** Single-line title for list cards (prefers explicit `label`, else make + model). */
 export function vehicleListTitle(vehicle: Pick<Vehicle, 'label' | 'make' | 'model'>): string {

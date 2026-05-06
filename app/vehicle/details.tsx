@@ -6,7 +6,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HomeSurfaceCard } from '../../src/components/home';
 import { useGarageVehicles } from '../../src/hooks/useGarageVehicles';
-import { useGarageStore } from '../../src/store/garage.store';
 import { colors, radius, spacing, typography } from '../../src/theme';
 
 function useVehicleId(): string | undefined {
@@ -18,8 +17,7 @@ function useVehicleId(): string | undefined {
 
 export default function VehicleDetailsScreen() {
   const vehicleId = useVehicleId();
-  const vehicles = useGarageStore((s) => s.vehicles);
-  const { deleteVehicle, setDefaultVehicle } = useGarageVehicles();
+  const { vehicles, deleteVehicle, setDefaultVehicle, isLoading } = useGarageVehicles();
 
   useEffect(() => {
     if (!vehicleId) {
@@ -33,6 +31,10 @@ export default function VehicleDetailsScreen() {
   );
 
   if (!vehicleId) {
+    return null;
+  }
+
+  if (isLoading && !vehicle) {
     return null;
   }
 
@@ -59,10 +61,12 @@ export default function VehicleDetailsScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
-            const result = deleteVehicle(vehicle.id);
-            if (result.ok) {
-              router.replace('/(tabs)/vehicles');
-            }
+            void (async () => {
+              const result = await deleteVehicle(vehicle.id);
+              if (result.ok) {
+                router.replace('/(tabs)/vehicles');
+              }
+            })();
           },
         },
       ],
@@ -70,12 +74,14 @@ export default function VehicleDetailsScreen() {
   };
 
   const onSetDefault = () => {
-    const result = setDefaultVehicle(vehicle.id);
-    if (!result.ok) {
-      Alert.alert('Could not update', result.error.message);
-      return;
-    }
-    Alert.alert('Default vehicle', 'Placeholder — default updated locally. Sync with Supabase later.');
+    void (async () => {
+      const result = await setDefaultVehicle(vehicle.id);
+      if (!result.ok) {
+        Alert.alert('Could not update', result.error.message);
+        return;
+      }
+      Alert.alert('Default vehicle', 'This vehicle is now your default for new bookings.');
+    })();
   };
 
   return (
@@ -120,7 +126,7 @@ export default function VehicleDetailsScreen() {
             onPress={onSetDefault}
             accessibilityRole="button"
           >
-            <Text style={styles.ghostText}>Set as default (local)</Text>
+            <Text style={styles.ghostText}>Set as default</Text>
           </Pressable>
         ) : null}
 

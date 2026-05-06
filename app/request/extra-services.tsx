@@ -6,11 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HomeSurfaceCard } from '../../src/components/home';
 import { EXTRA_SERVICE_OPTIONS } from '../../src/data/extraServices.catalog';
+import { useWashRequests } from '../../src/hooks/useWashRequests';
 import { useRequestsStore } from '../../src/store/requests.store';
 import { colors, radius, spacing, typography } from '../../src/theme';
 
 export default function RequestExtraServicesScreen() {
   const draft = useRequestsStore((s) => s.draft);
+  const { submitBooking } = useWashRequests();
   const [selected, setSelected] = useState<string[]>(() => [...draft.extraCodes]);
 
   const toggle = (code: string) => {
@@ -29,14 +31,15 @@ export default function RequestExtraServicesScreen() {
   );
 
   const onConfirm = () => {
-    const { setDraftExtras, submitDraft } = useRequestsStore.getState();
-    setDraftExtras(selected);
-    const result = submitDraft();
-    if (!result.ok) {
-      Alert.alert('Could not create', result.error.message);
-      return;
-    }
-    router.replace({ pathname: '/request/details', params: { id: result.id } });
+    void (async () => {
+      useRequestsStore.getState().setDraftExtras(selected);
+      const result = await submitBooking(selected);
+      if (!result.ok) {
+        Alert.alert('Could not create', result.error.message);
+        return;
+      }
+      router.replace({ pathname: '/request/details', params: { id: result.id } });
+    })();
   };
 
   return (

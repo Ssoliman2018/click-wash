@@ -4,13 +4,14 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import type { ID, RequestStatus, ServiceRequest } from '../types';
+import type { ID, RequestStatus } from '../types';
 import {
   createRequest,
   getRequestById,
   getRequests,
   updateRequestStatus,
 } from '../services/requests.service';
+import type { ServiceRequestWithExtras } from '../utils/washRequestMap';
 import type { CreateServiceRequestPayload } from '../services/requests.service';
 
 function assertOk<T>(
@@ -41,7 +42,7 @@ export function useRequests(userId: ID | undefined) {
   const listQuery = useQuery({
     queryKey: userId ? requestKeys.list(userId) : requestKeys.listPending,
     queryFn: async () => {
-      if (!userId) return [] as ServiceRequest[];
+      if (!userId) return [] as ServiceRequestWithExtras[];
       return assertOk(await getRequests(userId));
     },
     enabled: Boolean(userId),

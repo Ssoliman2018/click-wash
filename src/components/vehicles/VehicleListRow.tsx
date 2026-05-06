@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Vehicle } from '../../types';
-import { vehicleListTitle } from '../../validations/vehicle';
+import { vehicleDisplayImageUrl, vehicleListTitle } from '../../validations/vehicle';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
 
 type Props = { vehicle: Vehicle };
@@ -18,13 +18,14 @@ export function VehicleListRow({ vehicle }: Props) {
   const year = vehicle.year != null ? String(vehicle.year) : '—';
   const colorName = vehicle.color ?? '—';
   const dotColor = vehicle.color_hex ?? colors.textPlaceholder;
+  const imageUri = vehicleDisplayImageUrl(vehicle);
 
   return (
     <View style={[styles.card, shadows.card]}>
       <View style={styles.cardTop}>
-        {vehicle.thumbnail_url ? (
+        {imageUri ? (
           <Image
-            source={{ uri: vehicle.thumbnail_url }}
+            source={{ uri: imageUri }}
             style={styles.thumb}
             resizeMode="cover"
             accessibilityIgnoresInvertColors

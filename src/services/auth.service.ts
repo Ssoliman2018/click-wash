@@ -3,6 +3,7 @@ import type { AuthError, Session } from '@supabase/supabase-js';
 import { env, isDevFixedOtpEnabled } from '../lib/env';
 import { stripEgyptTrunkAfterCountryCode } from '../lib/phone-eg';
 import { supabase } from '../lib/supabase';
+import { upsertOnboardingProfile } from './profiles.service';
 
 export type AuthServiceError = {
   message: string;
@@ -22,6 +23,10 @@ export type GetCurrentSessionResult =
   | { ok: false; error: AuthServiceError };
 
 export type DummySignInResult = { ok: true } | { ok: false; error: AuthServiceError };
+
+export type SignUpResult =
+  | { ok: true; needsEmailVerification: boolean }
+  | { ok: false; error: AuthServiceError };
 
 const CODE_MESSAGES: Record<string, string> = {
   invalid_credentials: 'Invalid code or phone number. Try again.',
@@ -170,6 +175,54 @@ export async function signInDummy(): Promise<DummySignInResult> {
   return establishDemoSupabaseSession();
 }
 
+/**
+ * Email + password sign-up. Saves onboarding fields to `profiles` when a session is returned
+ * (turn off “Confirm email” in Supabase Auth for immediate access, or user must verify then sign in).
+ */
+export async function signUpWithEmail(params: {
+  email: string;
+  password: string;
+  fullName: string;
+  phone: string;
+  compound: string;
+  addressLine: string;
+}): Promise<SignUpResult> {
+  const email = params.email.trim().toLowerCase();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password: params.password,
+    options: {
+      data: {
+        full_name: params.fullName.trim(),
+      },
+    },
+  });
+
+  if (error) return { ok: false, error: toAuthServiceError(error) };
+
+  const userId = data.user?.id;
+  if (!userId) {
+    return { ok: false, error: { message: 'Could not create account. Try again.' } };
+  }
+
+  if (!data.session) {
+    return { ok: true, needsEmailVerification: true };
+  }
+
+  const prof = await upsertOnboardingProfile(userId, {
+    full_name: params.fullName.trim(),
+    phone: params.phone.trim(),
+    compound: params.compound,
+    address_line: params.addressLine.trim(),
+  });
+
+  if (!prof.ok) {
+    return { ok: false, error: { message: prof.error.message, code: prof.error.code } };
+  }
+
+  return { ok: true, needsEmailVerification: false };
+}
+
 export async function sendOtp(phone: string): Promise<SendOtpResult> {
   const normalized = normalizePhone(phone);
   if (isDevFixedOtpEnabled()) {
@@ -208,6 +261,18 @@ export async function verifyOtp(phone: string, token: string): Promise<VerifyOtp
   if (error) {
     return { ok: false, error: toAuthServiceError(error) };
   }
+  return { ok: true };
+}
+
+export async function signInWithEmailPassword(
+  email: string,
+  password: string,
+): Promise<DummySignInResult> {
+  const { error } = await supabase.auth.signInWithPassword({
+    email: email.trim().toLowerCase(),
+    password,
+  });
+  if (error) return { ok: false, error: toAuthServiceError(error) };
   return { ok: true };
 }
 

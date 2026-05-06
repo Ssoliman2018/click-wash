@@ -53,6 +53,61 @@ export type ListSubscriptionPaymentsResult =
   | { ok: true; data: SubscriptionPayment[] }
   | { ok: false; error: SubscriptionsServiceError };
 
+export type SubscriptionPlanRow = {
+  id: ID;
+  name: string;
+  price_cents: number;
+  currency: string;
+};
+
+export type GetFirstActivePlanResult =
+  | { ok: true; data: SubscriptionPlanRow | null }
+  | { ok: false; error: SubscriptionsServiceError };
+
+export type CreateSubscriptionPaymentResult =
+  | { ok: true; data: SubscriptionPayment }
+  | { ok: false; error: SubscriptionsServiceError };
+
+export async function getFirstActivePlan(): Promise<GetFirstActivePlanResult> {
+  const { data, error } = await supabase
+    .from('subscription_plans')
+    .select('id,name,price_cents,currency')
+    .eq('active', true)
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) return { ok: false, error: toError(error) };
+  return { ok: true, data: data as SubscriptionPlanRow | null };
+}
+
+export async function createSubscriptionPayment(payload: {
+  subscription_id: ID;
+  amount_cents: number;
+  currency: string;
+  status: SubscriptionPayment['status'];
+  provider?: string | null;
+  provider_payment_id?: string | null;
+  paid_at?: string | null;
+}): Promise<CreateSubscriptionPaymentResult> {
+  const { data, error } = await supabase
+    .from('subscription_payments')
+    .insert({
+      subscription_id: payload.subscription_id,
+      amount_cents: payload.amount_cents,
+      currency: payload.currency,
+      status: payload.status,
+      provider: payload.provider ?? null,
+      provider_payment_id: payload.provider_payment_id ?? null,
+      paid_at: payload.paid_at ?? null,
+    })
+    .select('*')
+    .single();
+
+  if (error) return { ok: false, error: toError(error) };
+  return { ok: true, data: data as SubscriptionPayment };
+}
+
 export async function getCurrentSubscription(
   userId: ID,
 ): Promise<GetCurrentSubscriptionResult> {

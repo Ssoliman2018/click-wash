@@ -2,6 +2,7 @@ import type { PostgrestError } from '@supabase/supabase-js';
 
 import { supabase } from '../lib/supabase';
 import type { ID, RequestStatus, ServiceRequest } from '../types';
+import type { ServiceRequestWithExtras } from '../utils/washRequestMap';
 
 export type RequestsServiceError = {
   message: string;
@@ -32,12 +33,19 @@ export type CreateServiceRequestPayload = Omit<
 >;
 
 export type ListServiceRequestsResult =
-  | { ok: true; data: ServiceRequest[] }
+  | { ok: true; data: ServiceRequestWithExtras[] }
   | { ok: false; error: RequestsServiceError };
 
 export type ServiceRequestByIdResult =
-  | { ok: true; data: ServiceRequest | null }
+  | { ok: true; data: ServiceRequestWithExtras | null }
   | { ok: false; error: RequestsServiceError };
+
+export type ExtraLineInput = {
+  code: string;
+  name: string;
+  quantity: number;
+  unit_price_cents: number;
+};
 
 export type CreateServiceRequestResult =
   | { ok: true; data: ServiceRequest }
@@ -47,26 +55,37 @@ export type UpdateRequestStatusResult =
   | { ok: true; data: ServiceRequest }
   | { ok: false; error: RequestsServiceError };
 
+const requestSelect = '*, extra_services(*)';
+
+function normalizeRequestRow(row: ServiceRequestWithExtras): ServiceRequestWithExtras {
+  return {
+    ...row,
+    extra_services: row.extra_services ?? [],
+  };
+}
+
 export async function getRequests(userId: ID): Promise<ListServiceRequestsResult> {
   const { data, error } = await supabase
     .from('service_requests')
-    .select('*')
+    .select(requestSelect)
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
 
   if (error) return { ok: false, error: toError(error) };
-  return { ok: true, data: (data ?? []) as ServiceRequest[] };
+  const rows = (data ?? []) as ServiceRequestWithExtras[];
+  return { ok: true, data: rows.map(normalizeRequestRow) };
 }
 
 export async function getRequestById(id: ID): Promise<ServiceRequestByIdResult> {
   const { data, error } = await supabase
     .from('service_requests')
-    .select('*')
+    .select(requestSelect)
     .eq('id', id)
     .maybeSingle();
 
   if (error) return { ok: false, error: toError(error) };
-  return { ok: true, data: data as ServiceRequest | null };
+  if (!data) return { ok: true, data: null };
+  return { ok: true, data: normalizeRequestRow(data as ServiceRequestWithExtras) };
 }
 
 export async function createRequest(
@@ -80,6 +99,35 @@ export async function createRequest(
 
   if (error) return { ok: false, error: toError(error) };
   return { ok: true, data: data as ServiceRequest };
+}
+
+/** Creates the wash request then line items (same user; RLS must allow both). */
+export async function createRequestWithExtras(
+  payload: CreateServiceRequestPayload,
+  extras: ExtraLineInput[],
+): Promise<CreateServiceRequestResult> {
+  const { data, error } = await supabase
+    .from('service_requests')
+    .insert(payload)
+    .select('*')
+    .single();
+
+  if (error) return { ok: false, error: toError(error) };
+  const row = data as ServiceRequest;
+
+  if (extras.length > 0) {
+    const lines = extras.map((e) => ({
+      service_request_id: row.id,
+      code: e.code,
+      name: e.name,
+      quantity: e.quantity,
+      unit_price_cents: e.unit_price_cents,
+    }));
+    const { error: linesError } = await supabase.from('extra_services').insert(lines);
+    if (linesError) return { ok: false, error: toError(linesError) };
+  }
+
+  return { ok: true, data: row };
 }
 
 export async function updateRequestStatus(

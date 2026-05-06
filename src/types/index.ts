@@ -31,9 +31,19 @@ export type Profile = {
   full_name: string | null;
   phone: string | null;
   avatar_url: string | null;
+  /** Selected residential compound (onboarding). */
+  compound: string | null;
+  /** Villa / apt / unit line (onboarding). */
+  address_line: string | null;
   created_at: string;
   updated_at: string;
 };
+
+/** Four exterior angles for garage / ops review. */
+export type VehicleSide = 'front' | 'rear' | 'left' | 'right';
+
+/** Public storage URLs keyed by side (subset allowed until all four are set). */
+export type VehicleSidePhotoUrls = Partial<Record<VehicleSide, string>>;
 
 export type Vehicle = {
   id: ID;
@@ -47,8 +57,10 @@ export type Vehicle = {
   color_hex?: string | null;
   year: number | null;
   is_default: boolean;
-  /** Optional list thumbnail (remote URL or bundled later). */
+  /** Primary list image; often same as front side after upload. */
   thumbnail_url?: string | null;
+  /** Public URLs per side from `vehicle-uploads` bucket. */
+  side_photo_urls?: VehicleSidePhotoUrls | null;
   created_at: string;
   updated_at: string;
 };
@@ -87,6 +99,8 @@ export type ServiceRequest = {
   status: RequestStatus;
   scheduled_at: string | null;
   completed_at: string | null;
+  /** Shown in UI with scheduled date (e.g. time window label). */
+  time_slot_label: string | null;
   notes: string | null;
   service_address: string | null;
   service_latitude: number | null;

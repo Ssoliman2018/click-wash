@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
-import { FlatList } from 'react-native';
+import { ActivityIndicator, FlatList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TabListEmptyCard, TabListScreenHeader, listTabScreenStyles } from '../../src/components/layout';
 import { RequestListCard } from '../../src/components/requests';
 import { useWashRequests } from '../../src/hooks/useWashRequests';
 import type { WashRequestRecord } from '../../src/types/washRequest';
+import { colors, spacing } from '../../src/theme';
 
 export default function RequestsScreen() {
-  const { requests, isEmpty } = useWashRequests();
+  const { requests, isEmpty, isLoading } = useWashRequests();
 
   const goCreate = () => {
     router.push('/request/create');
@@ -23,7 +24,11 @@ export default function RequestsScreen() {
         addAccessibilityLabel="New wash request"
       />
 
-      {isEmpty ? (
+      {isLoading ? (
+        <View style={{ paddingTop: spacing.xl, alignItems: 'center' }}>
+          <ActivityIndicator color={colors.primary} accessibilityLabel="Loading requests" />
+        </View>
+      ) : isEmpty ? (
         <TabListEmptyCard
           icon="calendar-outline"
           title="No requests yet"

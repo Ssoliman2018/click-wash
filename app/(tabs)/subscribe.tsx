@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HomeSurfaceCard } from '../../src/components/home';
@@ -19,9 +19,8 @@ import {
   WASH_FREQUENCY_LABEL,
 } from '../../src/data/subscribe.mock';
 import { useSubscribeScreen } from '../../src/hooks/useSubscribeScreen';
+import { isReceiptStorageConfigured } from '../../src/services/receipt-storage.service';
 import { colors, radius, shadows, spacing, typography } from '../../src/theme';
-
-function onReceiptUploadPlaceholder() {}
 
 function SectionTitle({ children }: { children: string }) {
   return <Text style={styles.sectionTitle}>{children}</Text>;
@@ -114,7 +113,15 @@ function SubscribedContent({ paymentPendingReview }: { paymentPendingReview: boo
   );
 }
 
-function UnsubscribedContent() {
+function UnsubscribedContent({
+  onUploadReceipt,
+  isUploading,
+  receiptHint,
+}: {
+  onUploadReceipt: () => void;
+  isUploading: boolean;
+  receiptHint: string;
+}) {
   return (
     <>
       <PlanCardShell>
@@ -158,8 +165,9 @@ function UnsubscribedContent() {
 
       <View style={styles.sectionBlock}>
         <SubscribeReceiptPlaceholder
-          onPress={onReceiptUploadPlaceholder}
-          hint="Placeholder — Supabase Storage helpers are in receipt-storage.service (picker wiring later)."
+          onPress={onUploadReceipt}
+          loading={isUploading}
+          hint={receiptHint}
         />
       </View>
 
@@ -179,8 +187,74 @@ function UnsubscribedContent() {
   );
 }
 
+function AwaitingAdminContent() {
+  return (
+    <>
+      <View style={[styles.awaitingBanner, shadows.card]}>
+        <Ionicons name="hourglass-outline" size={26} color={colors.primary} />
+        <View style={styles.awaitingBannerText}>
+          <Text style={styles.awaitingBannerTitle}>Waiting for activation</Text>
+          <Text style={styles.awaitingBannerBody}>
+            We received your receipt. An administrator will verify your payment and activate your subscription
+            shortly. You’ll get full member benefits once your plan shows as Active.
+          </Text>
+        </View>
+      </View>
+
+      <PlanCardShell>
+        <View style={styles.planHeaderRow}>
+          <Text style={styles.planName}>{PLAN_NAME}</Text>
+          <View style={styles.pendingActivationPill}>
+            <Ionicons name="time-outline" size={16} color={colors.primaryPressed} />
+            <Text style={styles.pendingActivationPillText}>Awaiting activation</Text>
+          </View>
+        </View>
+        <Text style={styles.planTagline}>{PLAN_TAGLINE}</Text>
+        <View style={styles.priceBlock}>
+          <Text style={styles.priceAmount}>{PLAN_PRICE_EGP}</Text>
+          <Text style={styles.priceSuffix}> EGP / month</Text>
+        </View>
+        <View style={styles.planDivider} />
+        <View style={styles.perks}>
+          <Text style={styles.perkMuted}>Your benefits unlock after admin approval.</Text>
+        </View>
+      </PlanCardShell>
+
+      <View style={styles.sectionBlock}>
+        <SectionTitle>Weekly Schedule</SectionTitle>
+        <PlanCardShell>
+          <Text style={styles.scheduleLead}>
+            Your car will be cleaned on these designated days during the night.
+          </Text>
+          <SubscribeScheduleChips />
+        </PlanCardShell>
+      </View>
+
+      <View style={styles.sectionBlock}>
+        <SubscribeReceiptPlaceholder
+          onPress={() => {}}
+          disabled
+          success
+          hint=""
+          successMessage="Receipt on file. No need to upload again unless we ask you to."
+        />
+      </View>
+    </>
+  );
+}
+
 export default function SubscribeScreen() {
-  const { isSubscribed, paymentPendingReview } = useSubscribeScreen();
+  const {
+    isLoading,
+    isSubscribed,
+    awaitingAdminActivation,
+    pickAndUploadReceipt,
+    isUploading,
+  } = useSubscribeScreen();
+
+  const receiptHint = isReceiptStorageConfigured()
+    ? 'Tap to choose a photo or screenshot of your wallet transfer receipt (JPEG / PNG).'
+    : 'Set EXPO_PUBLIC_SUPABASE_RECEIPT_BUCKET in your app environment to enable uploads to Supabase Storage.';
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
@@ -188,10 +262,20 @@ export default function SubscribeScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scroll}
       >
-        {isSubscribed ? (
-          <SubscribedContent paymentPendingReview={paymentPendingReview} />
+        {isLoading ? (
+          <View style={styles.loadingWrap}>
+            <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Loading subscription" />
+          </View>
+        ) : isSubscribed ? (
+          <SubscribedContent paymentPendingReview={false} />
+        ) : awaitingAdminActivation ? (
+          <AwaitingAdminContent />
         ) : (
-          <UnsubscribedContent />
+          <UnsubscribedContent
+            onUploadReceipt={pickAndUploadReceipt}
+            isUploading={isUploading}
+            receiptHint={receiptHint}
+          />
         )}
         <View style={styles.footer} />
       </ScrollView>
@@ -430,5 +514,52 @@ const styles = StyleSheet.create({
   },
   footer: {
     height: spacing.lg,
+  },
+  loadingWrap: {
+    paddingVertical: spacing.xxl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  awaitingBanner: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    alignItems: 'flex-start',
+    backgroundColor: colors.primaryMuted10,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.primaryMuted20,
+    marginBottom: spacing.lg,
+  },
+  awaitingBannerText: {
+    flex: 1,
+  },
+  awaitingBannerTitle: {
+    ...typography.headerTitle,
+    color: colors.textPrimary,
+  },
+  awaitingBannerBody: {
+    ...typography.cardBody,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+  },
+  pendingActivationPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primaryMuted12,
+  },
+  pendingActivationPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primaryPressed,
+  },
+  perkMuted: {
+    ...typography.cardBody,
+    color: colors.textSecondary,
+    fontStyle: 'italic',
   },
 });
